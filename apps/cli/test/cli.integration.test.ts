@@ -22,14 +22,14 @@ async function run(
   return { stdout: stdout.join(""), stderr: stderr.join(""), exitCode };
 }
 
-it("shows the process-local demo and keeps durable work blocked", async () => {
+it("shows the process-local demo and requires an input for durable submission", async () => {
   expect(await run(["--help"])).toMatchObject({
     exitCode: 0,
     stdout: expect.stringContaining("run"),
   });
   expect(await run(["run"])).toMatchObject({
-    exitCode: 3,
-    stderr: expect.stringContaining("Durable state is unavailable"),
+    exitCode: 2,
+    stderr: expect.stringContaining("Provide a task file"),
   });
   const demo = await run(["--json", "run", "--simulate"]);
   expect(demo).toMatchObject({ exitCode: 0, stderr: "" });
@@ -54,4 +54,38 @@ it("maps canceled, invalid and failed outcomes to stable exit codes", async () =
   expect(exitForState("timed_out")).toBe(6);
   expect(exitForState("blocked")).toBe(3);
   expect(exitForState("verifying")).toBe(7);
+});
+
+it("persists synthetic submissions across foreground CLI invocations", async () => {
+  const { mkdtemp, rm, writeFile } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const state = await mkdtemp(join(tmpdir(), "nightshift-cli-"));
+  try {
+    const prefix = ["--json", "--state", state];
+    const init = await run([...prefix, "init", "--demo"]);
+    expect(init.exitCode).toBe(0);
+    const demo = JSON.parse(init.stdout);
+    const taskFile = join(state, "task.json");
+    await writeFile(taskFile, JSON.stringify(demo.task), { mode: 0o600 });
+    const submission = await run([...prefix, "run", taskFile]);
+    expect(submission.exitCode).toBe(0);
+    const queued = JSON.parse(submission.stdout);
+    expect(queued).toMatchObject({
+      state: "queued",
+      persisted: true,
+      simulation: true,
+    });
+    const status = await run([...prefix, "status", queued.runId]);
+    expect(JSON.parse(status.stdout)).toMatchObject({
+      run: { id: queued.runId, state: "queued" },
+    });
+    expect((await run([...prefix, "stop", queued.runId])).exitCode).toBe(0);
+    const stopped = await run([...prefix, "status", queued.runId]);
+    expect(JSON.parse(stopped.stdout)).toMatchObject({
+      run: { id: queued.runId, state: "canceled" },
+    });
+  } finally {
+    await rm(state, { recursive: true, force: true });
+  }
 });

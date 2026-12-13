@@ -14,12 +14,13 @@
   ],
   "scripts": {
     "lint": "eslint .",
-    "format:check": "prettier --check package.json 'tsconfig*.json' eslint.config.mjs vitest.config.ts 'packages/**/*.{ts,json}' '.github/workflows/*.yml' 'apps/**/*.{ts,json}'",
+    "format:check": "prettier --check package.json 'tsconfig*.json' eslint.config.mjs vitest.config.ts 'packages/**/*.{ts,mjs,json}' '.github/workflows/*.yml' 'apps/**/*.{ts,json}'",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "build": "npm run build --workspaces --if-present",
     "test:coverage": "vitest run --coverage",
-    "test:integration": "vitest run integration.test.ts"
+    "test:integration": "vitest run integration.test.ts",
+    "test:storage-process": "node --test packages/storage/test/process-smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

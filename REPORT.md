@@ -64,3 +64,9 @@ Lint, format, typecheck, build, whitespace checks, 58 tests and seven integratio
 Implemented the synthetic fixture adapter, independent fixture verifier, streaming Codex JSONL decoder and injectable bounded text mappings for Ollama and OpenAI Responses. Verified formats against [Codex](https://learn.chatgpt.com/docs/non-interactive-mode), [Ollama](https://docs.ollama.com/api/generate) and [OpenAI Responses](https://developers.openai.com/api/reference/resources/responses/methods/create). Tokens retain their actual dimensions and absent usage stays unknown. Live execution is blocked until an approved broker, auth, provider capability and cancellation evidence exist. No live requests were made.
 
 Passed lint, format, typecheck, 65 tests, 14 integration cases, build and whitespace checks. M4 remote CI passed. Next is [M6](plans/M6.md).
+
+## M6 durable SQLite storage
+
+Added private local state, migration/checksum validation, short immediate transactions, indexed queue and journal, transactional reservation and dispatch intent, fenced leases and backup quarantine. The CLI can enroll the synthetic demo, persist a submitted run, read its status and stop it across invocations. A restored snapshot is readable but cannot dispatch pending reconciliation. A lost post-intent worker cannot be replayed or reclaim the slot on lease expiry. The fixture route is the only CLI enrollment at this stage.
+
+Node 22.17.1 loaded better-sqlite3 13.2.0 with SQLite 3.54.1 after the frozen install. Lint, format, typecheck, build and whitespace checks passed. There were 72 passing tests, 21 integration cases and three separate-process smoke tests covering concurrent claim and crash after dispatch intent or settlement. Failure before dispatch is covered by a paused restart case. Real containment and live calls remain unverified. Next is [M7](plans/M7.md).

@@ -12,6 +12,8 @@ import {
 } from "@nightshift/contracts";
 import type { RunState } from "@nightshift/core";
 import { fixtureAdapter } from "@nightshift/providers";
+import type { SqliteStore } from "@nightshift/storage";
+import { demoPolicy, offlineBudget, openState } from "./state.js";
 import { InMemoryQueue, workOnce } from "@nightshift/runtime";
 
 interface Output {
@@ -92,6 +94,7 @@ export async function runCli(
   const program = new Command("nightshift")
     .description("Local task orchestration")
     .option("--json", "Emit versioned JSON")
+    .option("--state <directory>", "Use a private local state directory")
     .configureOutput({
       ...output,
       outputError: () =>
@@ -134,41 +137,61 @@ export async function runCli(
         : message + "\n",
     );
   }
+  function state<T>(use: (store: SqliteStore) => T): T {
+    const store = openState(program.opts<{ state?: string }>().state);
+    try {
+      return use(store);
+    } finally {
+      store.close();
+    }
+  }
+
   const blocked = () =>
     error(
       3,
       "CAPABILITY_BLOCKED",
-      "Durable state is unavailable. Run the offline simulation with nightshift run --simulate.",
+      "This operation is unavailable at the current CLI milestone.",
     );
   program
     .command("doctor")
     .description("Inspect local capabilities")
     .action(() =>
       print(
-        { node: process.version, simulation: true, durableState: false },
-        `Node ${process.version}. Offline simulation available. Durable state unavailable.`,
+        { node: process.version, simulation: true, durableState: true },
+        `Node ${process.version}. Offline simulation available. Durable local state available.`,
       ),
     );
   program
     .command("init")
     .option("--demo", "Print the offline simulation task")
     .action((options: { demo?: boolean }) => {
-      if (!options.demo) {
-        blocked();
-        return;
-      }
-      print(
-        { task: simulationTask },
-        "Use nightshift run --simulate to run the built-in scenario.",
-      );
+      state((store) => {
+        if (!options.demo) {
+          print({ initialized: true }, "NightShift state initialized.");
+          return;
+        }
+        const result = store.enrollFixture("demo", demoPolicy);
+        if (!result.ok) {
+          error(3, "POLICY_DENIED", "Demo enrollment was rejected.");
+          return;
+        }
+        print(
+          { simulation: true, task: simulationTask },
+          "Synthetic demo enrolled. Use nightshift run --simulate for the transient preview.",
+        );
+      });
     });
   program
     .command("run [file]")
     .option("--simulate", "Run a process-local scripted scenario")
     .action(
       async (file: string | undefined, options: { simulate?: boolean }) => {
-        if (!options.simulate) {
-          blocked();
+        if (!options.simulate && file === undefined) {
+          error(
+            2,
+            "INVALID_INPUT",
+            "Provide a task file, or use --simulate to preview the built-in scenario.",
+          );
           return;
         }
         const task = file === undefined ? simulationTask : await readTask(file);
@@ -178,6 +201,37 @@ export async function runCli(
             "INVALID_INPUT",
             "Provide a readable, valid NightShift task file.",
           );
+          return;
+        }
+        if (!options.simulate) {
+          state((store) => {
+            const queued = store.submit(
+              task,
+              randomUUID(),
+              Date.now(),
+              offlineBudget,
+            );
+            if (!queued.ok) {
+              error(
+                queued.code === "CONFLICT" ? 7 : 3,
+                queued.code === "CONFLICT" || queued.code === "STORE_BUSY"
+                  ? queued.code
+                  : "POLICY_DENIED",
+                "Could not queue the task.",
+              );
+              return;
+            }
+            const run = queued.value;
+            print(
+              {
+                runId: run.id,
+                state: run.state,
+                simulation: true,
+                persisted: true,
+              },
+              `Saved synthetic run ${run.id} · ${run.state}. Execution is deferred.`,
+            );
+          });
           return;
         }
         const queue = new InMemoryQueue();
@@ -236,9 +290,52 @@ export async function runCli(
       },
     );
 
-  for (const name of ["status", "pause", "stop", "resume", "report"]) {
-    program.command(`${name} <run-id>`).action(blocked);
+  program.command("status <run-id>").action((id: string) =>
+    state((store) => {
+      const run = store.status(id);
+      if (!run) {
+        error(2, "NOT_FOUND", "Run not found.");
+        return;
+      }
+      print({ run, simulation: true }, `${run.id} · ${run.state}`);
+    }),
+  );
+  for (const name of ["pause", "stop", "resume"] as const) {
+    program.command(`${name} <run-id>`).action((id: string) =>
+      state((store) => {
+        const run = store.status(id);
+        if (!run) {
+          error(2, "NOT_FOUND", "Run not found.");
+          return;
+        }
+        const transition = { expectedVersion: run.version, nowMs: Date.now() };
+        const next = store.action(
+          id,
+          name === "resume"
+            ? {
+                ...transition,
+                type: name,
+                policyRevision: run.policy.revision,
+                previousWorkResolved: true,
+              }
+            : { ...transition, type: name },
+        );
+        if (!next.ok) {
+          error(
+            7,
+            "CONFLICT",
+            "The run cannot change state. Inspect its status before retrying.",
+          );
+          return;
+        }
+        print(
+          { run: next.value, simulation: true },
+          `${id} · ${next.value.state}`,
+        );
+      }),
+    );
   }
+  program.command("report <run-id>").action(blocked);
   const project = program
     .command("project")
     .description("Manage enrolled projects");

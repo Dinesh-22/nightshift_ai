@@ -6,7 +6,8 @@
       "@nightshift/contracts": ["./packages/contracts/src/index.ts"],
       "@nightshift/core": ["./packages/core/src/index.ts"],
       "@nightshift/runtime": ["./packages/runtime/src/index.ts"],
-      "@nightshift/providers": ["./packages/providers/src/index.ts"]
+      "@nightshift/providers": ["./packages/providers/src/index.ts"],
+      "@nightshift/storage": ["./packages/storage/src/index.ts"]
     }
   },
   "include": ["packages/**/*.ts", "apps/**/*.ts"],

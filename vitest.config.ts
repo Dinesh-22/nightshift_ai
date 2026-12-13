@@ -4,6 +4,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
+      "@nightshift/storage": fileURLToPath(
+        new URL("./packages/storage/src/index.ts", import.meta.url),
+      ),
       "@nightshift/providers": fileURLToPath(
         new URL("./packages/providers/src/index.ts", import.meta.url),
       ),
