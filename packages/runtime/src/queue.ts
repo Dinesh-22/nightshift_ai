@@ -1,6 +1,13 @@
 import type { TaskV1 } from "@nightshift/contracts";
 import {
   applyTransition,
+  closeUndispatched,
+  markDispatched,
+  newLedger,
+  reserve,
+  selectRoute,
+  settle,
+  type BudgetLedger,
   checkedAdd,
   newRun,
   type Run,
@@ -39,6 +46,7 @@ export class InMemoryQueue {
   readonly #drafts = new Map<string, TaskV1>();
   readonly #runs = new Map<string, Run>();
   readonly #taskRuns = new Map<string, string>();
+  readonly #ledgers = new Map<string, BudgetLedger>();
   #activeRun: string | null = null;
   #lastFence = 0;
 
@@ -160,6 +168,49 @@ export class InMemoryQueue {
       }
       const fence = checkedAdd(this.#lastFence, 1);
       if (fence === null) return;
+      const selected = selectRoute(
+        {
+          operation: task.operation,
+          nowMs,
+          deadlineMs: run.deadlineMs ?? Number.MAX_SAFE_INTEGER,
+          policyRevision: run.policy.revision,
+          currentRevision: project.policy.revision,
+        },
+        {
+          allowedRoutes: ["simulation"],
+          allowedDestinations: ["memory"],
+          preferredCloud: null,
+          cloudEnabled: false,
+          strictSpend: true,
+        },
+        [
+          {
+            id: "simulation",
+            kind: "deterministic",
+            model: null,
+            effort: null,
+            destination: "memory",
+            operations: project.operations,
+            available: true,
+            isolationVerified: true,
+            boundedCancellation: true,
+            strictCostBound: false,
+            tier: 0,
+            premium: false,
+          },
+        ],
+      );
+      if (!selected.ok) continue;
+      const ledger =
+        this.#ledgers.get(run.id) ??
+        newLedger({ mode: { kind: "offline" }, maxCloud: 0, maxPremium: 0 });
+      const admitted = reserve(ledger, {
+        requestId: attemptId,
+        route: selected.route.kind,
+        premium: selected.route.premium,
+        ceilingMicroUsd: null,
+      });
+      if (!admitted.ok) return;
       const next = this.#apply(run.id, {
         type: "claim",
         attemptId,
@@ -168,10 +219,48 @@ export class InMemoryQueue {
         nowMs,
       });
       if (!next) return;
+      this.#ledgers.set(run.id, admitted.ledger);
       this.#lastFence = fence;
       this.#activeRun = run.id;
       return next;
     }
+  }
+
+  recordDispatch(runId: string, attemptId: string): boolean {
+    const ledger = this.#ledgers.get(runId);
+    if (
+      !ledger ||
+      this.#activeRun !== runId ||
+      this.#runs.get(runId)?.attempt?.id !== attemptId
+    )
+      return false;
+    const next = markDispatched(ledger, attemptId);
+    if (!next.ok) return false;
+    this.#ledgers.set(runId, next.ledger);
+    return true;
+  }
+
+  recordSimulationOutcome(
+    runId: string,
+    attemptId: string,
+    outcome: "known" | "unknown" | "skipped",
+  ): boolean {
+    const ledger = this.#ledgers.get(runId);
+    if (
+      !ledger ||
+      this.#activeRun !== runId ||
+      this.#runs.get(runId)?.attempt?.id !== attemptId
+    )
+      return false;
+    const next =
+      outcome === "skipped"
+        ? closeUndispatched(ledger, attemptId)
+        : settle(ledger, attemptId, {
+            kind: outcome === "known" ? "not_applicable" : "unknown",
+          });
+    if (!next.ok) return false;
+    this.#ledgers.set(runId, next.ledger);
+    return true;
   }
 
   update(

@@ -52,3 +52,9 @@ Local lint, format, typecheck, tests and build passed with 42 tests. `npm run te
 Added reviewed project enrollment and task/draft use cases to an in-memory queue. A single slot processes stable priority with dependency ordering and replay-safe submission within one process. Added CLI help, validated task files, structured errors and a labeled fake scenario. Verification and cancellation tests use injected fixtures. No real task subprocess or user repository was run.
 
 Lint, format, typecheck, 49 tests, seven dedicated integration cases, build and Git whitespace checks passed. The compiled `node apps/cli/dist/index.js --json run --simulate` returned state succeeded and persisted false. Durable commands remain blocked until storage is wired. Next is [M4](plans/M4.md).
+
+## M4 routing and budget admission
+
+Added a deterministic-first selector that checks revision, data scope, verified capabilities, mode and deadline. It keeps paid fallback explicit and permits one justified tier increase. The budget ledger conservatively rounds each price dimension, reserves before dispatch, serializes cloud calls, settles once and freezes on unknown strict usage, conflicts or overrun. The process-local worker records offline admission, dispatch and settlement. M6 will verify SQLite atomicity and crash recovery.
+
+Lint, format, typecheck, build, whitespace checks, 58 tests and seven integration cases passed. Core state, value, budget and routing branch coverage was 91.83%. M2 and M3 remote CI also passed. No live provider calls or spending occurred. Next is [M5](plans/M5.md).

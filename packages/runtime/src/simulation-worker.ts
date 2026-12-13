@@ -26,7 +26,7 @@ export async function workOnce(
   const claimed = queue.claimNext(ids.next(), clock.utcMs());
   if (!claimed?.attempt) return claimed;
   const { id } = claimed;
-  const { fence } = claimed.attempt;
+  const { fence, id: attemptId } = claimed.attempt;
   const signal = id === stop.runId ? stop.signal : new AbortController().signal;
 
   function recordStop(): void {
@@ -42,9 +42,21 @@ export async function workOnce(
 
   signal.addEventListener("abort", recordStop, { once: true });
   if (signal.aborted) recordStop();
+  let dispatched = false;
+  let settled = false;
   try {
     if (!signal.aborted) {
+      if (!queue.recordDispatch(id, attemptId))
+        throw new Error("Dispatch not admitted");
+      dispatched = true;
       const result = await adapters.produce(signal);
+      const resolved = queue.recordSimulationOutcome(
+        id,
+        attemptId,
+        result.outcome === "uncertain" ? "unknown" : "known",
+      );
+      if (!resolved) throw new Error("Settlement was rejected");
+      settled = true;
       const current = queue.status(id);
       if (!current) return;
       if (result.outcome === "candidate" && !signal.aborted) {
@@ -95,6 +107,8 @@ export async function workOnce(
       });
     }
 
+    if (!queue.recordSimulationOutcome(id, attemptId, "skipped"))
+      throw new Error("Admission could not close");
     const stopped = queue.status(id);
     if (!stopped) return;
     return queue.update(id, {
@@ -105,6 +119,8 @@ export async function workOnce(
       nowMs: clock.utcMs(),
     });
   } catch {
+    if (dispatched && !settled)
+      queue.recordSimulationOutcome(id, attemptId, "unknown");
     const current = queue.status(id);
     if (!current) return;
     return queue.update(id, {

@@ -9,3 +9,4 @@
 - Pinned the existing Node.js 22.17.1 and npm 10.9.2 toolchain.
 - Added fenced run transitions, checked integer/time helpers and scheduling projection.
 - Added the process-local queue and foreground CLI simulation with offline integration tests.
+- Added capability-based routing, exact budget reservations and conservative settlement.
