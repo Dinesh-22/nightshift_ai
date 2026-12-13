@@ -76,3 +76,9 @@ Node 22.17.1 loaded better-sqlite3 13.2.0 with SQLite 3.54.1 after the frozen in
 Added fixed-argv host Git supervision for product-owned synthetic repositories, a dedicated worktree, independent base/candidate verification and persistent artifact/check evidence. An offline CLI rehearsal initialized a private state directory, produced the expected single-file change, verified it, and reconstructed the same report on a second read. Tests check that the source checkout stays unchanged and a linked candidate fails verification.
 
 All root gates passed with 75 tests, 24 integration cases and three separate-process smoke cases. The fixture uses no user repository code or cloud credentials. Real repository execution, arbitrary command containment and live agents remain blocked because there is no verified rootless execution profile. The offline CLI gate passed within the synthetic scope. Next is [M8](plans/M8.md).
+
+## M8 authenticated loopback API
+
+Added Fastify routes and OpenAPI, memory-held bearer authorization, exact Host/Origin validation, bounded JSON/SSE and idempotent mutations backed by SQLite. Projects and route grants stay controlled by the CLI. The browser can submit already-enrolled synthetic tasks, inspect reports and narrow offline policy. The service listener is fixed to 127.0.0.1.
+
+Passed lint, format, typecheck, 79 tests, 28 integration cases, build, Git whitespace checks and three process smoke cases. API tests exercise missing/expired auth, hostile origins, invalid Host, forwarded headers, malformed input, replay, stale revisions and event replay. Browser route enrollment of real repositories and live model grants are unavailable. Next is [M9](plans/M9.md).

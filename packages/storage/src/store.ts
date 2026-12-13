@@ -28,6 +28,7 @@ import {
   budgetSnapshot,
   decode,
   decodeJson,
+  decodeTaskRow,
   projectPolicy,
   projectRow,
   runSnapshot,
@@ -62,6 +63,7 @@ export type StorageResult<T> =
         | "CONFLICT"
         | "NOT_FOUND"
         | "QUEUE_EMPTY"
+        | "STALE_VERSION"
         | "STORE_BUSY"
         | "QUARANTINED";
     };
@@ -149,6 +151,205 @@ export class SqliteStore {
     });
   }
 
+  projects() {
+    return this.#db
+      .prepare(
+        "SELECT p.*,s.snapshot FROM projects p JOIN policies s ON s.project_id=p.id AND s.revision=p.active_revision ORDER BY p.id",
+      )
+      .all()
+      .map((item: unknown) => {
+        const row = decode(projectRow, item);
+        return {
+          id: row.id,
+          displayName: "Synthetic demo",
+          revision: row.active_revision,
+          enabled: row.enabled === 1,
+          policy: decodeJson(projectPolicy, row.snapshot),
+        };
+      });
+  }
+
+  task(id: string) {
+    const row: unknown = this.#db
+      .prepare("SELECT spec,digest FROM tasks WHERE id=?")
+      .get(id);
+    return row === undefined ? undefined : decodeTaskRow(row);
+  }
+
+  tasks() {
+    return this.#db
+      .prepare("SELECT spec,digest FROM tasks ORDER BY rowid DESC LIMIT 1000")
+      .all()
+      .map((row: unknown) => {
+        const task = decodeTaskRow(row);
+        const {
+          id,
+          projectId,
+          title,
+          priority,
+          operation,
+          dependsOn,
+          acceptance,
+          timeoutMs,
+          policyProfile,
+        } = task;
+        return {
+          id,
+          projectId,
+          title,
+          priority,
+          operation,
+          dependsOn,
+          acceptance,
+          timeoutMs,
+          policyProfile,
+        };
+      });
+  }
+
+  runs() {
+    return this.#db
+      .prepare(
+        "SELECT r.snapshot,r.last_seq,r.project_id,t.spec FROM runs r JOIN tasks t ON t.id=r.task_id ORDER BY r.submitted_at DESC,r.id DESC LIMIT 1000",
+      )
+      .all()
+      .map((item: unknown) => {
+        const row = decode(
+          storedRun.extend({ project_id: z.string(), spec: z.string() }),
+          item,
+        );
+        return {
+          ...decodeJson(runSnapshot, row.snapshot),
+          lastSeq: row.last_seq,
+          projectId: row.project_id,
+          title: decodeTaskRow({ spec: row.spec, digest: "" }).title,
+        };
+      });
+  }
+
+  addDraft(spec: TaskV1): StorageResult<string> {
+    return this.#transaction(() => {
+      const project = this.#project(spec.projectId);
+      if (
+        !project?.enabled ||
+        !this.#allows(spec, decodeJson(projectPolicy, project.snapshot))
+      )
+        return denied("POLICY_DENIED");
+      return this.#saveDraft(spec);
+    });
+  }
+
+  changeFixturePolicy(
+    id: string,
+    revision: number,
+    patch: { enabled?: boolean; timeoutMs?: number; maxAttempts?: number },
+  ): StorageResult<string> {
+    return this.#transaction(() => {
+      const project = this.#project(id);
+      if (!project) return denied("NOT_FOUND");
+      if (project.active_revision !== revision) return denied("CONFLICT");
+      const policy = decodeJson(projectPolicy, project.snapshot);
+      const next = checkedAdd(revision, 1);
+      if (
+        next === null ||
+        (patch.enabled === true && !project.enabled) ||
+        (patch.timeoutMs !== undefined &&
+          (patch.timeoutMs < 1 ||
+            patch.timeoutMs > policy.run.attemptTimeoutMs)) ||
+        (patch.maxAttempts !== undefined &&
+          (patch.maxAttempts < 1 || patch.maxAttempts > policy.run.maxAttempts))
+      )
+        return denied("POLICY_DENIED");
+      const replacement = {
+        ...policy,
+        run: {
+          ...policy.run,
+          revision: next,
+          attemptTimeoutMs: patch.timeoutMs ?? policy.run.attemptTimeoutMs,
+          maxAttempts: patch.maxAttempts ?? policy.run.maxAttempts,
+        },
+      };
+      this.#db
+        .prepare("INSERT INTO policies VALUES (?,?,?)")
+        .run(id, next, JSON.stringify(replacement));
+      this.#db
+        .prepare("UPDATE projects SET active_revision=?,enabled=? WHERE id=?")
+        .run(
+          next,
+          patch.enabled === undefined ? project.enabled : Number(patch.enabled),
+          id,
+        );
+      return accepted(id);
+    });
+  }
+
+  idempotent(
+    scope: string,
+    key: string,
+    digest: string,
+    operation: () => StorageResult<string>,
+  ): StorageResult<string> {
+    return this.#transaction(() => {
+      const prior: unknown = this.#db
+        .prepare(
+          "SELECT digest,resource_id FROM commands WHERE scope=? AND key=?",
+        )
+        .get(scope, key);
+      if (prior) {
+        const row = decode(
+          z.object({ digest: z.string(), resource_id: z.string() }),
+          prior,
+        );
+        return row.digest === digest
+          ? accepted(row.resource_id)
+          : denied("CONFLICT");
+      }
+      const result = operation();
+      if (result.ok)
+        this.#db
+          .prepare("INSERT INTO commands VALUES (?,?,?,?)")
+          .run(scope, key, digest, result.value);
+      return result;
+    });
+  }
+
+  #allows(spec: TaskV1, configuration: ProjectPolicy): boolean {
+    return (
+      configuration.operations.includes(spec.operation) &&
+      spec.policyProfile === configuration.profile &&
+      spec.acceptance.every((check) => configuration.checks.includes(check)) &&
+      spec.timeoutMs <= configuration.run.attemptTimeoutMs
+    );
+  }
+
+  #saveDraft(spec: TaskV1): StorageResult<string> {
+    const text = JSON.stringify(spec);
+    const digest = createHash("sha256").update(text).digest("hex");
+    const saved: unknown = this.#db
+      .prepare("SELECT spec,digest FROM tasks WHERE id=?")
+      .get(spec.id);
+    if (saved)
+      return decode(taskRow, saved).digest === digest
+        ? accepted(spec.id)
+        : denied("CONFLICT");
+    for (const dependency of spec.dependsOn) {
+      if (
+        !this.#db
+          .prepare("SELECT 1 FROM tasks WHERE id=? AND project_id=?")
+          .get(dependency, spec.projectId)
+      )
+        return denied("POLICY_DENIED");
+    }
+    this.#db
+      .prepare("INSERT INTO tasks VALUES (?,?,?,?,?)")
+      .run(spec.id, spec.projectId, digest, text, spec.priority);
+    for (const dependency of spec.dependsOn)
+      this.#db
+        .prepare("INSERT INTO dependencies VALUES (?,?)")
+        .run(spec.id, dependency);
+    return accepted(spec.id);
+  }
+
   submit(
     spec: TaskV1,
     id: string,
@@ -159,41 +360,21 @@ export class SqliteStore {
       const project = this.#project(spec.projectId);
       if (!project?.enabled) return denied("POLICY_DENIED");
       const configuration = decodeJson(projectPolicy, project.snapshot);
-      if (
-        !configuration.operations.includes(spec.operation) ||
-        spec.policyProfile !== configuration.profile ||
-        !spec.acceptance.every((check) =>
-          configuration.checks.includes(check),
-        ) ||
-        spec.timeoutMs > configuration.run.attemptTimeoutMs
-      )
-        return denied("POLICY_DENIED");
-      const text = JSON.stringify(spec);
-      const digest = createHash("sha256").update(text).digest("hex");
-      const saved: unknown = this.#db
-        .prepare("SELECT spec,digest FROM tasks WHERE id=?")
+      if (!this.#allows(spec, configuration)) return denied("POLICY_DENIED");
+      const existing: unknown = this.#db
+        .prepare("SELECT snapshot,last_seq FROM runs WHERE task_id=?")
         .get(spec.id);
-      if (saved) {
-        if (decode(taskRow, saved).digest !== digest) return denied("CONFLICT");
-        const existing: unknown = this.#db
-          .prepare("SELECT snapshot,last_seq FROM runs WHERE task_id=?")
-          .get(spec.id);
-        if (existing)
-          return accepted(
-            decodeJson(runSnapshot, decode(storedRun, existing).snapshot),
-          );
-        return denied("CONFLICT");
+      if (existing) {
+        const prior = this.task(spec.id);
+        if (!prior || JSON.stringify(prior) !== JSON.stringify(spec))
+          return denied("CONFLICT");
+        return accepted(
+          decodeJson(runSnapshot, decode(storedRun, existing).snapshot),
+        );
       }
       if (this.#read(id)) return denied("CONFLICT");
-      for (const dependency of spec.dependsOn) {
-        if (
-          !this.#db
-            .prepare("SELECT 1 FROM tasks WHERE id=? AND project_id=?")
-            .get(dependency, spec.projectId)
-        ) {
-          return denied("POLICY_DENIED");
-        }
-      }
+      const saved = this.#saveDraft(spec);
+      if (!saved.ok) return saved;
       const created = newRun(
         id,
         {
@@ -209,14 +390,6 @@ export class SqliteStore {
       );
       if (!created.ok) return denied("POLICY_DENIED");
       const run = created.run;
-      this.#db
-        .prepare("INSERT INTO tasks VALUES (?,?,?,?,?)")
-        .run(spec.id, spec.projectId, digest, text, spec.priority);
-      for (const dependency of spec.dependsOn) {
-        this.#db
-          .prepare("INSERT INTO dependencies VALUES (?,?)")
-          .run(spec.id, dependency);
-      }
       this.#db
         .prepare("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?)")
         .run(

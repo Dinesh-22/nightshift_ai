@@ -1,0 +1,19 @@
+{
+  "name": "@nightshift/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@fastify/static": "11.0.0",
+    "@fastify/swagger": "9.10.0",
+    "@nightshift/contracts": "0.1.0",
+    "@nightshift/runtime": "0.1.0",
+    "@nightshift/storage": "0.1.0",
+    "fastify": "5.12.9",
+    "zod": "4.6.7"
+  }
+}

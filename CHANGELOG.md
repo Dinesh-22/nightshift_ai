@@ -13,3 +13,4 @@
 - Added offline provider fixtures, bounded Codex JSONL decoding and gated text adapter contracts.
 - Added SQLite migrations, durable invocation admission, crash fencing and synthetic CLI state.
 - Added the verified offline Git worktree fixture, foreground execution and repeatable evidence reports.
+- Added the authenticated localhost API, live event replay and SQLite-backed browser actions.
