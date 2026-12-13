@@ -8,6 +8,6 @@
       "@nightshift/runtime": ["./packages/runtime/src/index.ts"]
     }
   },
-  "include": ["packages/**/*.ts"],
+  "include": ["packages/**/*.ts", "apps/**/*.ts"],
   "exclude": ["**/dist/**", "**/node_modules/**"]
 }

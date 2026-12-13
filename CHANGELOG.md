@@ -8,3 +8,4 @@
 - Added the strict npm workspace, versioned task and error contracts, and the first CI checks.
 - Pinned the existing Node.js 22.17.1 and npm 10.9.2 toolchain.
 - Added fenced run transitions, checked integer/time helpers and scheduling projection.
+- Added the process-local queue and foreground CLI simulation with offline integration tests.
