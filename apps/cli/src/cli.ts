@@ -11,11 +11,8 @@ import {
   type TaskV1,
 } from "@nightshift/contracts";
 import type { RunState } from "@nightshift/core";
-import {
-  InMemoryQueue,
-  workOnce,
-  type SimulationAdapters,
-} from "@nightshift/runtime";
+import { fixtureAdapter } from "@nightshift/providers";
+import { InMemoryQueue, workOnce } from "@nightshift/runtime";
 
 interface Output {
   writeOut(text: string): void;
@@ -33,18 +30,7 @@ const simulationTask = taskV1.parse({
   policyProfile: "offline",
 });
 
-const scenario: SimulationAdapters = {
-  async produce() {
-    return { outcome: "candidate", candidateDigest: "scripted-demo-candidate" };
-  },
-  async verify(digest, checks) {
-    return checks.map((checkId) => ({
-      checkId,
-      candidateDigest: digest,
-      outcome: digest === "scripted-demo-candidate" ? "passed" : "failed",
-    }));
-  },
-};
+const scenario = fixtureAdapter();
 
 async function readTask(path: string): Promise<TaskV1 | undefined> {
   try {

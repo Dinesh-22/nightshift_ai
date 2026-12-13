@@ -58,3 +58,9 @@ Lint, format, typecheck, 49 tests, seven dedicated integration cases, build and 
 Added a deterministic-first selector that checks revision, data scope, verified capabilities, mode and deadline. It keeps paid fallback explicit and permits one justified tier increase. The budget ledger conservatively rounds each price dimension, reserves before dispatch, serializes cloud calls, settles once and freezes on unknown strict usage, conflicts or overrun. The process-local worker records offline admission, dispatch and settlement. M6 will verify SQLite atomicity and crash recovery.
 
 Lint, format, typecheck, build, whitespace checks, 58 tests and seven integration cases passed. Core state, value, budget and routing branch coverage was 91.83%. M2 and M3 remote CI also passed. No live provider calls or spending occurred. Next is [M5](plans/M5.md).
+
+## M5 provider boundaries
+
+Implemented the synthetic fixture adapter, independent fixture verifier, streaming Codex JSONL decoder and injectable bounded text mappings for Ollama and OpenAI Responses. Verified formats against [Codex](https://learn.chatgpt.com/docs/non-interactive-mode), [Ollama](https://docs.ollama.com/api/generate) and [OpenAI Responses](https://developers.openai.com/api/reference/resources/responses/methods/create). Tokens retain their actual dimensions and absent usage stays unknown. Live execution is blocked until an approved broker, auth, provider capability and cancellation evidence exist. No live requests were made.
+
+Passed lint, format, typecheck, 65 tests, 14 integration cases, build and whitespace checks. M4 remote CI passed. Next is [M6](plans/M6.md).

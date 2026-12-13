@@ -13,6 +13,7 @@
     "@nightshift/contracts": "0.1.0",
     "@nightshift/core": "0.1.0",
     "@nightshift/runtime": "0.1.0",
-    "commander": "15.1.0"
+    "commander": "15.1.0",
+    "@nightshift/providers": "0.1.0"
   }
 }

@@ -10,3 +10,4 @@
 - Added fenced run transitions, checked integer/time helpers and scheduling projection.
 - Added the process-local queue and foreground CLI simulation with offline integration tests.
 - Added capability-based routing, exact budget reservations and conservative settlement.
+- Added offline provider fixtures, bounded Codex JSONL decoding and gated text adapter contracts.
