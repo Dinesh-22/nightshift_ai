@@ -13,14 +13,16 @@
   ],
   "scripts": {
     "lint": "eslint .",
-    "format:check": "prettier --check package.json 'tsconfig*.json' eslint.config.mjs 'packages/**/*.{ts,json}' '.github/workflows/*.yml'",
+    "format:check": "prettier --check package.json 'tsconfig*.json' eslint.config.mjs vitest.config.ts 'packages/**/*.{ts,json}' '.github/workflows/*.yml'",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "22.20.8",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",

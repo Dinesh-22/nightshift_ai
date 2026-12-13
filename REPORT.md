@@ -40,3 +40,9 @@ Pinned npm workspaces, strict ESM TypeScript, Zod task/error contracts, bounded 
 | `git diff --check` and staged whitespace check | Passed |
 
 GitHub Actions workflow is configured. Integration and browser E2E scripts start with their corresponding milestones. Next is [M2](plans/M2.md).
+
+## M2 domain and transitions
+
+Implemented immutable run and attempt snapshots, a versioned reducer, checked UTC and integer arithmetic, injected ports and mapping from the validated task contract to scheduling inputs. Tested stale writes, cancellation/deadline ordering, matching candidate evidence, pause and retry limits, dependency failure, and quarantine. Adapters and persistence remain later milestones.
+
+Local lint, format, typecheck, tests and build passed with 42 tests. `npm run test:coverage -- --coverage.include='packages/core/src/{run,values}.ts'` reported 91.32% branch coverage for the two core modules. M1 GitHub Actions run 49144467870 passed. No project test required cloud credentials. Next is [M3](plans/M3.md).

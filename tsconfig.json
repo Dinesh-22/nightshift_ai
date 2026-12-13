@@ -1,6 +1,13 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "noEmit": true },
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": {
+      "@nightshift/contracts": ["./packages/contracts/src/index.ts"],
+      "@nightshift/core": ["./packages/core/src/index.ts"],
+      "@nightshift/runtime": ["./packages/runtime/src/index.ts"]
+    }
+  },
   "include": ["packages/**/*.ts"],
   "exclude": ["**/dist/**", "**/node_modules/**"]
 }

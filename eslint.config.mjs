@@ -6,7 +6,7 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
-    files: ["packages/contracts/**/*.ts"],
+    files: ["packages/contracts/**/*.ts", "packages/core/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -14,9 +14,9 @@ export default [
           patterns: [
             {
               regex:
-                "^@nightshift/(?!contracts$)|(^|/)(core|runtime|storage|providers|apps)/",
+                "^@nightshift/|(^|/)(core|contracts|runtime|storage|providers|apps)/",
               message:
-                "Public contracts cannot depend on another NightShift package.",
+                "Core and public contracts cannot depend on another NightShift package.",
             },
           ],
         },
