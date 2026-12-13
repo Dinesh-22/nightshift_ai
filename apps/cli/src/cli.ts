@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { open } from "node:fs/promises";
+import { open, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { Command, CommanderError } from "commander";
 import {
@@ -14,7 +15,7 @@ import type { RunState } from "@nightshift/core";
 import { fixtureAdapter } from "@nightshift/providers";
 import type { SqliteStore } from "@nightshift/storage";
 import { demoPolicy, offlineBudget, openState } from "./state.js";
-import { InMemoryQueue, workOnce } from "@nightshift/runtime";
+import { InMemoryQueue, workOnce, workOwnedFixture } from "@nightshift/runtime";
 
 interface Output {
   writeOut(text: string): void;
@@ -137,13 +138,55 @@ export async function runCli(
         : message + "\n",
     );
   }
-  function state<T>(use: (store: SqliteStore) => T): T {
+  async function state<T>(
+    use: (store: SqliteStore) => T | Promise<T>,
+  ): Promise<T> {
     const store = openState(program.opts<{ state?: string }>().state);
     try {
-      return use(store);
+      return await use(store);
     } finally {
       store.close();
     }
+  }
+
+  async function drive(store: SqliteStore, id: string): Promise<void> {
+    for (let handled = 0; handled < 32; handled++) {
+      const run = store.status(id);
+      if (!run) {
+        error(2, "NOT_FOUND", "Run not found.");
+        return;
+      }
+      if (signal.aborted && run.state === "queued") {
+        store.action(id, {
+          type: "stop",
+          expectedVersion: run.version,
+          nowMs: Date.now(),
+        });
+        continue;
+      }
+      if (run.state !== "queued") {
+        print(
+          { runId: id, state: run.state, simulation: true, persisted: true },
+          `Synthetic run ${id} · ${run.state}`,
+        );
+        code = exitForState(run.state);
+        return;
+      }
+      const worked = await workOwnedFixture(store, id, signal);
+      if (!worked.ok) {
+        error(
+          7,
+          "CONFLICT",
+          "Run is queued or quarantined. Inspect its status before resuming.",
+        );
+        return;
+      }
+    }
+    error(
+      7,
+      "CONFLICT",
+      "Foreground processing limit reached. Inspect the queued run.",
+    );
   }
 
   const blocked = () =>
@@ -165,7 +208,7 @@ export async function runCli(
     .command("init")
     .option("--demo", "Print the offline simulation task")
     .action((options: { demo?: boolean }) => {
-      state((store) => {
+      return state(async (store) => {
         if (!options.demo) {
           print({ initialized: true }, "NightShift state initialized.");
           return;
@@ -175,17 +218,37 @@ export async function runCli(
           error(3, "POLICY_DENIED", "Demo enrollment was rejected.");
           return;
         }
+        const taskPath = join(store.stateDirectory, "demo-task.json");
+        try {
+          await writeFile(
+            taskPath,
+            JSON.stringify(simulationTask, null, 2) + "\n",
+            { flag: "wx", mode: 0o600 },
+          );
+        } catch (cause) {
+          if (
+            !cause ||
+            typeof cause !== "object" ||
+            !("code" in cause) ||
+            cause.code !== "EEXIST"
+          )
+            throw cause;
+        }
         print(
-          { simulation: true, task: simulationTask },
-          "Synthetic demo enrolled. Use nightshift run --simulate for the transient preview.",
+          { simulation: true, task: simulationTask, taskPath },
+          `Synthetic demo enrolled. Task file is ${taskPath}`,
         );
       });
     });
   program
     .command("run [file]")
     .option("--simulate", "Run a process-local scripted scenario")
+    .option("--queue-only", "Persist without starting an attempt")
     .action(
-      async (file: string | undefined, options: { simulate?: boolean }) => {
+      async (
+        file: string | undefined,
+        options: { simulate?: boolean; queueOnly?: boolean },
+      ) => {
         if (!options.simulate && file === undefined) {
           error(
             2,
@@ -204,7 +267,7 @@ export async function runCli(
           return;
         }
         if (!options.simulate) {
-          state((store) => {
+          return state(async (store) => {
             const queued = store.submit(
               task,
               randomUUID(),
@@ -222,6 +285,7 @@ export async function runCli(
               return;
             }
             const run = queued.value;
+            if (!options.queueOnly) return drive(store, run.id);
             print(
               {
                 runId: run.id,
@@ -229,10 +293,9 @@ export async function runCli(
                 simulation: true,
                 persisted: true,
               },
-              `Saved synthetic run ${run.id} · ${run.state}. Execution is deferred.`,
+              `Saved synthetic run ${run.id} · ${run.state}.`,
             );
           });
-          return;
         }
         const queue = new InMemoryQueue();
         queue.enroll({
@@ -302,7 +365,7 @@ export async function runCli(
   );
   for (const name of ["pause", "stop", "resume"] as const) {
     program.command(`${name} <run-id>`).action((id: string) =>
-      state((store) => {
+      state(async (store) => {
         const run = store.status(id);
         if (!run) {
           error(2, "NOT_FOUND", "Run not found.");
@@ -328,6 +391,8 @@ export async function runCli(
           );
           return;
         }
+        if (name === "resume" && next.value.state === "queued")
+          return drive(store, id);
         print(
           { run: next.value, simulation: true },
           `${id} · ${next.value.state}`,
@@ -335,7 +400,36 @@ export async function runCli(
       }),
     );
   }
-  program.command("report <run-id>").action(blocked);
+  program.command("report <run-id>").action((id: string) =>
+    state((store) => {
+      const report = store.report(id);
+      if (!report) {
+        error(2, "NOT_FOUND", "Run not found.");
+        return;
+      }
+      const lines = [
+        "# NightShift synthetic run",
+        "",
+        `- State: ${report.snapshot.state}`,
+        `- Run: ${report.snapshot.id}`,
+        `- Attempts: ${report.snapshot.attemptCount}`,
+        `- Unknown usage: ${report.usage.unknown}`,
+        "",
+        "## Verification",
+        "",
+        ...report.checks.map(
+          (check) => `- ${check.check_id} · ${check.outcome}`,
+        ),
+        "",
+        "## Changed files",
+        "",
+        ...report.changes.map(
+          (change) => `- ${change.path} · ${change.digest}`,
+        ),
+      ];
+      print(report, lines.join("\n"));
+    }),
+  );
   const project = program
     .command("project")
     .description("Manage enrolled projects");

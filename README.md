@@ -2,7 +2,7 @@
 
 NightShift AI is a local-first, budget-aware orchestrator for bounded software engineering tasks. The first deliverable is a verified offline CLI. A localhost dashboard follows once the CLI meets its acceptance criteria.
 
-The workspace includes a foreground CLI simulation. Durable state and the dashboard are upcoming.
+The CLI can run a synthetic Git worktree task offline, persist it in SQLite and reconstruct verification evidence. Real repository execution requires an approved containment profile.
 
 Use Node.js 22.17.1 and npm 10.9.2. To verify the checked-out source:
 
@@ -15,7 +15,9 @@ npm test
 npm run test:integration
 npm run build
 node apps/cli/dist/index.js doctor
-node apps/cli/dist/index.js run --simulate
+node apps/cli/dist/index.js init --demo
+node apps/cli/dist/index.js run <printed-task-file>
+node apps/cli/dist/index.js report <printed-run-id>
 ```
 
 - [Start here](START_HERE.md) for the handoff and preflight.

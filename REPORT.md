@@ -70,3 +70,9 @@ Passed lint, format, typecheck, 65 tests, 14 integration cases, build and whites
 Added private local state, migration/checksum validation, short immediate transactions, indexed queue and journal, transactional reservation and dispatch intent, fenced leases and backup quarantine. The CLI can enroll the synthetic demo, persist a submitted run, read its status and stop it across invocations. A restored snapshot is readable but cannot dispatch pending reconciliation. A lost post-intent worker cannot be replayed or reclaim the slot on lease expiry. The fixture route is the only CLI enrollment at this stage.
 
 Node 22.17.1 loaded better-sqlite3 13.2.0 with SQLite 3.54.1 after the frozen install. Lint, format, typecheck, build and whitespace checks passed. There were 72 passing tests, 21 integration cases and three separate-process smoke tests covering concurrent claim and crash after dispatch intent or settlement. Failure before dispatch is covered by a paused restart case. Real containment and live calls remain unverified. Next is [M7](plans/M7.md).
+
+## M7 verified offline fixture
+
+Added fixed-argv host Git supervision for product-owned synthetic repositories, a dedicated worktree, independent base/candidate verification and persistent artifact/check evidence. An offline CLI rehearsal initialized a private state directory, produced the expected single-file change, verified it, and reconstructed the same report on a second read. Tests check that the source checkout stays unchanged and a linked candidate fails verification.
+
+All root gates passed with 75 tests, 24 integration cases and three separate-process smoke cases. The fixture uses no user repository code or cloud credentials. Real repository execution, arbitrary command containment and live agents remain blocked because there is no verified rootless execution profile. The offline CLI gate passed within the synthetic scope. Next is [M8](plans/M8.md).

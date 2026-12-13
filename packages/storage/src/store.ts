@@ -1,5 +1,5 @@
 import { linkSync, lstatSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import type { TaskV1 } from "@nightshift/contracts";
 import Database from "better-sqlite3";
@@ -14,6 +14,7 @@ import {
   newRun,
   reserve,
   settle,
+  totals,
   type BudgetLedger,
   type BudgetPolicy,
   type BudgetRequest,
@@ -114,6 +115,10 @@ export class SqliteStore {
       this.#db.close();
       throw cause;
     }
+  }
+
+  get stateDirectory(): string {
+    return dirname(this.#db.name);
   }
 
   close(): void {
@@ -238,6 +243,108 @@ export class SqliteStore {
 
   status(id: string): Run | undefined {
     return this.#read(id)?.run;
+  }
+
+  recordFixtureEvidence(
+    lease: Lease,
+    input: { baseOid: string; candidateDigest: string; relativeKey: string },
+    nowMs: number,
+  ): StorageResult<void> {
+    return this.#transaction(() => {
+      const row = this.#read(lease.runId);
+      if (
+        !this.#owns(lease, nowMs) ||
+        !row?.run.attempt ||
+        !/^[a-f0-9]{40}$/.test(input.baseOid) ||
+        !/^[a-f0-9]{64}$/.test(input.candidateDigest) ||
+        !/^fixture-[a-zA-Z0-9]{6}\/candidate\/operation\.txt$/.test(
+          input.relativeKey,
+        )
+      )
+        return denied("CONFLICT");
+      const insert = this.#db.prepare(
+        "INSERT INTO artifacts VALUES (?,?,?,?,?,NULL)",
+      );
+      insert.run(
+        row.run.attempt.id + ":base",
+        row.run.attempt.id,
+        "base-commit",
+        input.baseOid,
+        0,
+      );
+      insert.run(
+        row.run.attempt.id + ":candidate",
+        row.run.attempt.id,
+        input.relativeKey,
+        input.candidateDigest,
+        4,
+      );
+      this.#append(lease.runId, row.seq, "progress", nowMs, row.run.state);
+      return accepted(undefined);
+    });
+  }
+
+  artifacts(id: string) {
+    const rows: unknown[] = this.#db
+      .prepare(
+        "SELECT a.ordinal,t.relative_key,t.digest,t.size FROM artifacts t JOIN attempts a ON a.id=t.attempt_id WHERE a.run_id=? ORDER BY a.ordinal,t.id",
+      )
+      .all(id);
+    const artifact = z.object({
+      ordinal: z.number().int(),
+      relative_key: z.string(),
+      digest: z.string(),
+      size: z.number().int(),
+    });
+    return rows.map((row) => decode(artifact, row));
+  }
+
+  checks(id: string) {
+    const rows: unknown[] = this.#db
+      .prepare(
+        "SELECT a.ordinal,c.check_id,c.candidate_digest,c.outcome FROM checks c JOIN attempts a ON a.id=c.attempt_id WHERE a.run_id=? ORDER BY a.ordinal,c.check_id",
+      )
+      .all(id);
+    const check = z.object({
+      ordinal: z.number().int(),
+      check_id: z.string(),
+      candidate_digest: z.string(),
+      outcome: z.enum(["passed", "failed", "unrun"]),
+    });
+    return rows.map((row) => decode(check, row));
+  }
+
+  report(id: string) {
+    return this.#db
+      .transaction(() => {
+        const row = this.#read(id);
+        if (!row) return undefined;
+        const snapshot = { ...row.run, lastSeq: row.seq };
+        const artifacts = this.artifacts(id);
+        const checks = this.checks(id);
+        const changes = artifacts
+          .filter((item) => item.relative_key !== "base-commit")
+          .map((item) => ({
+            attempt: item.ordinal,
+            path: "operation.txt",
+            digest: item.digest,
+          }));
+        return {
+          schemaVersion: 1 as const,
+          snapshot,
+          simulation: true,
+          changes,
+          checks,
+          artifacts,
+          commits: artifacts
+            .filter((item) => item.relative_key === "base-commit")
+            .map((item) => item.digest),
+          usage: totals(this.budget(id)),
+          limitations: ["Synthetic fixture only"],
+          nextActions: ["Review fixture evidence locally"],
+        };
+      })
+      .deferred();
   }
 
   events(id: string, after: number) {

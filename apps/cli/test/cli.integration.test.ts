@@ -68,7 +68,7 @@ it("persists synthetic submissions across foreground CLI invocations", async () 
     const demo = JSON.parse(init.stdout);
     const taskFile = join(state, "task.json");
     await writeFile(taskFile, JSON.stringify(demo.task), { mode: 0o600 });
-    const submission = await run([...prefix, "run", taskFile]);
+    const submission = await run([...prefix, "run", "--queue-only", taskFile]);
     expect(submission.exitCode).toBe(0);
     const queued = JSON.parse(submission.stdout);
     expect(queued).toMatchObject({
@@ -85,6 +85,34 @@ it("persists synthetic submissions across foreground CLI invocations", async () 
     expect(JSON.parse(stopped.stdout)).toMatchObject({
       run: { id: queued.runId, state: "canceled" },
     });
+  } finally {
+    await rm(state, { recursive: true, force: true });
+  }
+});
+
+it("runs the durable Git fixture and reconstructs the same report", async () => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const state = await mkdtemp(join(tmpdir(), "nightshift-cli-"));
+  try {
+    const prefix = ["--json", "--state", state];
+    const init = await run([...prefix, "init", "--demo"]);
+    const input = JSON.parse(init.stdout);
+    const executed = await run([...prefix, "run", input.taskPath]);
+    expect(executed.exitCode).toBe(0);
+    const result = JSON.parse(executed.stdout);
+    expect(result).toMatchObject({
+      state: "succeeded",
+      simulation: true,
+      persisted: true,
+    });
+    const report = await run([...prefix, "report", result.runId]);
+    expect(JSON.parse(report.stdout)).toMatchObject({
+      changes: [{ path: "operation.txt" }],
+      checks: [{ check_id: "sum.regression", outcome: "passed" }],
+    });
+    expect(await run([...prefix, "report", result.runId])).toEqual(report);
   } finally {
     await rm(state, { recursive: true, force: true });
   }
