@@ -24,3 +24,19 @@ Node 22.17.1, npm 10.9.2, Git 2.34.1 and Codex CLI 0.177.4 were observed. No dep
 Branch `codex/nightshift-mvp` uses the verified GitHub origin and base `5a33ae9`. The milestone's commit ID is available from `git log -1 --format=%H -- REPORT.md`. Unrelated pre-existing third-party skills and their lockfile remain local.
 
 Resume with [M1](plans/M1.md) after implementation authorization and setup preflight.
+
+## M1 workspace and contracts
+
+Pinned npm workspaces, strict ESM TypeScript, Zod task/error contracts, bounded UTF-8 JSON with duplicate-key detection, tests and read-only CI. Kept the installed runtime as authorized. The package lock has registry integrity for 157 external entries. Registry metadata confirmed direct-package Node and peer compatibility. Lifecycle scripts stayed disabled. No live provider calls. Developer-session usage remains unknown.
+
+| Gate | Outcome |
+| --- | --- |
+| `npm ci --ignore-scripts --no-audit --no-fund` | Passed on Node 22.17.1 and npm 10.9.2 |
+| `npm run lint` | Passed after removing an unnecessary regular-expression escape |
+| `npm run format:check` and `npm run typecheck` | Passed |
+| `npm test` and `npm test -- --run packages/contracts` | 24 passed |
+| `npm run build` | Passed. Node ESM import of the compiled exports passed |
+| `npm audit --package-lock-only --audit-level=high` | Passed, zero reported vulnerabilities |
+| `git diff --check` and staged whitespace check | Passed |
+
+GitHub Actions workflow is configured. Integration and browser E2E scripts start with their corresponding milestones. Next is [M2](plans/M2.md).

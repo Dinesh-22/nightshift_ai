@@ -2,7 +2,18 @@
 
 NightShift AI is a local-first, budget-aware orchestrator for bounded software engineering tasks. The first deliverable is a verified offline CLI. A localhost dashboard follows once the CLI meets its acceptance criteria.
 
-M0 contains the design and implementation handoff. Application commands become available as their milestones pass.
+The workspace and public task contracts are available. Application commands arrive with the CLI milestones.
+
+Use Node.js 22.17.1 and npm 10.9.2. To verify the checked-out source:
+
+```sh
+npm ci --ignore-scripts
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
+npm run build
+```
 
 - [Start here](START_HERE.md) for the handoff and preflight.
 - [Milestone sequence and acceptance map](plans/README.md)

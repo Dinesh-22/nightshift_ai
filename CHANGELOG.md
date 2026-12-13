@@ -5,3 +5,5 @@
 - Published the M0 architecture, security model, product and interface contracts, ADRs and milestone plans.
 - Reconciled the npm baseline and CLI acceptance gate with the expanded MVP roadmap.
 - Restored the project skill and architecture policy references to their documented paths.
+- Added the strict npm workspace, versioned task and error contracts, and the first CI checks.
+- Pinned the existing Node.js 22.17.1 and npm 10.9.2 toolchain.

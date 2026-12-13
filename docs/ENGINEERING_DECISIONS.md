@@ -14,10 +14,11 @@ Accepted M0 design. Acceptance chooses a direction, implementation evidence belo
 | [0008](adr/0008-loopback.md) | Use an authenticated same-origin REST and SSE service | Unauthenticated localhost, cookie sessions, token in URL, WebSockets. |
 | [0009](adr/0009-dashboard.md) | Design around operator decisions and evidence | Chat-first navigation, optimistic execution state and synthetic utilization charts. |
 | [0010](adr/0010-delivery.md) | Gate changes with reproducible offline evidence | Live model smoke on every PR, a final manual test only, automatic deployment. |
+| [0011](adr/0011-existing-node-toolchain.md) | Keep installed Node.js 22.17.1 and npm 10.9.2 | Installing or switching Node versions |
 
 ## Source precedence for this handoff
 
 - The operator authorized M0 documentation, verification and delivery only. MASTER_PROMPT supplies the product scope and milestone numbering. Its automatic continuation and draft PR instructions do not apply to this handoff. Future execution needs its own scope and permissions.
 - Retain AGENTS, BUILD and TECH_STACK npm requirements per ADR-0001. Map lint, format:check, typecheck, test, build, test:integration and test:e2e to the same npm scripts. BUILD M2 adapter scope is split across M4/M5/M7/M11, BUILD M3 becomes M8/M9. No live access follows from that mapping.
 - Preserve source policy examples as supplied. Model names, availability, prices, client flags and date-sensitive claims are inputs to verify before use. No live model or dependency compatibility is certified by M0.
-- Start with [Node releases](https://nodejs.org/en/about/previous-releases) and [driver support](https://github.com/WiseLibs/better-sqlite3) at approved preflight. Resolve exact patch and ABI from the target host and registry then. Do not select versions by copying an example or accepting an implicit upgrade.
+- Start with [Node releases](https://nodejs.org/en/about/previous-releases) and [driver support](https://github.com/WiseLibs/better-sqlite3) at approved preflight. Check dependency support for the exact runtime and ABI selected in ADR-0011. Do not select versions by copying an example or accepting an implicit upgrade.

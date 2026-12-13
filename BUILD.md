@@ -6,7 +6,7 @@ The original bootstrap milestone is the combined M1–M7 gate in the [roadmap](p
 
 ## Preconditions
 
-Work in the authorized dedicated Git repository, not a company repository. The operator must first approve dependencies, install Node.js 24 LTS/npm and prepare the lockfile/dependency cache. If a package is unavailable under the existing sandbox, record the blocker and implement any useful offline slice without weakening permissions. Do not install global packages or access live AI providers during this offline CLI gate. Tests must work without network or credentials.
+Work in the authorized dedicated Git repository, not a company repository. The operator must first approve dependencies, provide the pinned Node.js 22.17.1/npm 10.9.2 toolchain and prepare the lockfile/dependency cache. If a package is unavailable under the existing sandbox, record the blocker and implement any useful offline slice without weakening permissions. Do not install global packages or access live AI providers during this offline CLI gate. Tests must work without network or credentials.
 
 ## Deliverables
 

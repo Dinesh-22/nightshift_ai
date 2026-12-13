@@ -14,7 +14,7 @@ NightShift AI is a local-first, budget-aware software engineering orchestrator. 
 
 ## 2. Architecture and technology
 
-- Use Node.js 24 LTS, strict TypeScript, ESM and an npm workspace. Pin toolchain versions and commit the lockfile. Use supported compatible versions, verified before installation.
+- Use the operator-approved Node.js 22.17.1 baseline in [ADR-0011](docs/adr/0011-existing-node-toolchain.md), strict TypeScript, ESM and an npm workspace. Pin toolchain versions and commit the lockfile. Use supported compatible versions, verified before installation.
 - Begin with the CLI, a durable SQLite-backed scheduler, provider ports, verification and report generation. Add the HTTP service and React dashboard only after the CLI milestone passes.
 - Keep domain types, state transitions, routing decisions and budget calculations independent of databases, processes, HTTP and UI.
 - Validate external data with Zod; return typed errors with stable error codes. Use dependency injection for clocks, process runners, stores and providers.

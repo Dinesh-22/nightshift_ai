@@ -1,9 +1,9 @@
 # NightShift AI progress
 
-Current milestone is M0, the documentation handoff. M1–M12 are planned. The implementation scope for this session ended at M0.
+M0 architecture and M1 workspace/contracts are complete. M2 is next.
 
-- Completed work includes architecture, product design, design system, threat model, security policy, CLI and HTTP contracts, ten accepted ADRs and thirteen milestone plans.
-- Verified results and skipped gates are in [REPORT.md](REPORT.md).
-- Known implementation prerequisite is Node 24 and approved dependency preflight. The planning host reported Node 22.17.1 and npm 10.9.2.
-- Delivery branch is `codex/nightshift-mvp`, based on `5a33ae9`. Read this file's delivery commit with `git log -1 --format=%h -- PROGRESS.md`.
-- Next actionable task is to start [M1](plans/M1.md) when implementation is authorized. Verify the environment and read its linked contracts before scaffolding.
+- M0 delivery is `d73f8f5` on `codex/nightshift-mvp`.
+- M1 uses the installed Node.js 22.17.1 and npm 10.9.2 with a reviewed frozen install. See [ADR-0011](docs/adr/0011-existing-node-toolchain.md).
+- Local lint, format, typecheck, 24 tests, build, dependency audit and compiled export smoke passed. See [REPORT.md](REPORT.md).
+- Read the latest milestone commit with `git log -1 --format=%h -- PROGRESS.md`.
+- Continue from [M2](plans/M2.md). The application CLI and dashboard arrive in later milestones.

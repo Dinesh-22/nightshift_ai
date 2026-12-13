@@ -6,7 +6,7 @@ Status: accepted M0 baseline, 2026-12-13. Targets Ubuntu 22.04/Linux first; cros
 
 | Layer | Selected technology | Rationale / constraint |
 | --- | --- | --- |
-| Runtime | Node.js 24 LTS (latest supported 24.x patch) | Mature LTS baseline; Node 26 LTS is an upgrade candidate after compatibility tests. |
+| Runtime | Node.js 22.17.1 (operator-pinned) | Existing toolchain, per [ADR-0011](adr/0011-existing-node-toolchain.md). |
 | Language | TypeScript, strict, native ESM | Shared typed contracts; compile to JavaScript for distribution. |
 | Workspace | npm workspaces, pinned package manager, committed lockfile | Small monorepo; no extra build orchestrator initially. |
 | CLI | Commander.js | Typed command handlers; machine-readable JSON and human-readable output. |
@@ -26,7 +26,7 @@ Status: accepted M0 baseline, 2026-12-13. Targets Ubuntu 22.04/Linux first; cros
 | CI | GitHub Actions, least-privilege token, pinned action SHAs | Frozen install; lint/typecheck/tests/build, dependency audit and secret scanning. No cloud AI calls. |
 | Distribution | Node CLI package, optional rootless container for isolation | No Docker socket or privileged mounts; packaging/licensing review before distribution. |
 
-Resolve compatible versions from official package metadata during an approved setup step, then pin exact versions in manifests/toolchain and commit the lockfile. Do not use `latest` at execution time. Check SQLite native addon compatibility with Node 24 and target OS before committing; if unavailable, record an ADR and choose a tested supported driver. Avoid unnecessary dependencies.
+Resolve compatible versions from official package metadata during an approved setup step, then pin exact versions in manifests/toolchain and commit the lockfile. Do not use `latest` at execution time. Check SQLite native addon compatibility with the pinned Node version and target OS before committing; if unavailable, record an ADR and choose a tested supported driver. Avoid unnecessary dependencies.
 
 ## 2. Target repository layout
 

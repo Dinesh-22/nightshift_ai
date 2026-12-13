@@ -8,6 +8,6 @@ For the next authorized implementation session, select GPT-6.2 Sol if supported 
 
 ## Preflight
 
-Check Git status, the configured origin and branch. Preserve local user work. Verify Node 24 LTS and npm. Review dependency resolution, install scripts and network authorization before installing. Preflight exact versions against the target Linux and Node ABI. For real execution, review host sandbox capability, allowed paths, credentials, tool settings and egress separately. For live providers, approve destination, model, account mode and limits before capability probes or spending.
+Check Git status, the configured origin and branch. Preserve local user work. Verify Node.js 22.17.1 and npm 10.9.2. Review dependency resolution, install scripts and network authorization before installing. Preflight exact versions against the target Linux and Node ABI. For real execution, review host sandbox capability, allowed paths, credentials, tool settings and egress separately. For live providers, approve destination, model, account mode and limits before capability probes or spending.
 
 Run offline tests using fake providers and disposable directories. If setup is blocked, record the missing prerequisite and preserve partial work. Keep the original checkout, user credentials and managed state out of fixtures and logs.
