@@ -90,6 +90,24 @@ it("persists synthetic submissions across foreground CLI invocations", async () 
   }
 });
 
+it("explains how to choose a private directory when state permissions are unsafe", async () => {
+  const { chmod, mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const parent = await mkdtemp(join(tmpdir(), "nightshift-unsafe-state-"));
+  try {
+    await chmod(parent, 0o770);
+    expect(
+      await run(["--state", join(parent, "state"), "init", "--demo"]),
+    ).toMatchObject({
+      exitCode: 3,
+      stderr: expect.stringContaining("NIGHTSHIFT_STATE_DIR"),
+    });
+  } finally {
+    await rm(parent, { recursive: true, force: true });
+  }
+});
+
 it("runs the durable Git fixture and reconstructs the same report", async () => {
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");

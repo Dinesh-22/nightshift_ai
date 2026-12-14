@@ -162,6 +162,19 @@ test("dashboard queues and verifies an offline task through the local service", 
       await page.getByLabel("Attempt timeout (ms)").fill("40000");
       await page.getByRole("button", { name: "Save limits" }).press("Enter");
       await expect(page.getByText(/Revision 2/)).toBeVisible();
+      execFileSync(
+        process.execPath,
+        ["apps/cli/dist/index.js", "init", "--demo"],
+        {
+          env: { ...process.env, NIGHTSHIFT_STATE_DIR: state },
+        },
+      );
+      await page.reload();
+      await unlock.fill(token);
+      await unlock.press("Enter");
+      await expect(page.getByLabel("Attempt timeout (ms)")).toHaveValue(
+        "40000",
+      );
 
       await page.getByRole("link", { name: "Settings" }).click();
       for (const theme of ["light", "dark"]) {

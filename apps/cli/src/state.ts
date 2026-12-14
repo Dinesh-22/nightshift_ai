@@ -4,7 +4,9 @@ import { SqliteStore } from "@nightshift/storage";
 
 export function openState(directory?: string): SqliteStore {
   const base = process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state");
-  return new SqliteStore(directory ?? join(base, "nightshift"));
+  return new SqliteStore(
+    directory ?? process.env.NIGHTSHIFT_STATE_DIR ?? join(base, "nightshift"),
+  );
 }
 
 export const demoPolicy = {

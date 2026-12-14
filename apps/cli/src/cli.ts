@@ -224,7 +224,11 @@ export async function runCli(
           return;
         }
         const result = store.enrollFixture("demo", demoPolicy);
-        if (!result.ok) {
+        if (
+          !result.ok &&
+          (result.code !== "CONFLICT" ||
+            !store.projects().some((project) => project.id === "demo"))
+        ) {
           error(3, "POLICY_DENIED", "Demo enrollment was rejected.");
           return;
         }
@@ -438,7 +442,15 @@ export async function runCli(
     return code;
   } catch (cause) {
     if (cause instanceof CommanderError) return cause.exitCode === 0 ? 0 : 2;
-    error(1, "INTERNAL", "The command failed unexpectedly.");
+    if (cause instanceof Error && cause.message === "STATE_DIRECTORY_UNSAFE") {
+      error(
+        3,
+        "POLICY_DENIED",
+        'The state directory or one of its parents has unsafe ownership or permissions. Choose a private local state directory with NIGHTSHIFT_STATE_DIR="$HOME/.nightshift" npm start.',
+      );
+    } else {
+      error(1, "INTERNAL", "The command failed unexpectedly.");
+    }
     return code;
   }
 }

@@ -104,3 +104,11 @@ The clean source rehearsal verified the offline CLI, dashboard and report flow. 
 | `git diff --check` | Exit 0. Registry URL and integrity inspection passed for 320 lockfile entries. Targeted credential patterns returned no matching file names in the selected source and docs |
 
 Manual zoom and screen-reader acceptance, artifact revalidation and retention, full-disk fault injection, registry audit, dedicated history secret scan, and authorized external delivery remain open. The synthetic fault tests invoked no live model or paid provider. Development-session usage is unknown. [Handover](handover.md) · [Threat cases and residual checks](docs/security/RELEASE_EVIDENCE.md)
+
+## Local startup
+
+Added root `npm start` for the frontend and backend. Verified that it builds from source, prepares the offline demo in a disposable state directory, serves the dashboard with HTTP 200, and requires authentication for API health. The Chromium workflow also passed after reinitializing a demo with a narrowed policy. Lint, format, typecheck, 81 tests, 28 integration tests, and `git diff --check` passed. No live provider calls were made.
+
+## Startup permissions diagnostic
+
+Reproduced the post-build failure as `STATE_DIRECTORY_UNSAFE` under a group-writable XDG state parent. Added an actionable CLI diagnostic, a documented private-path override, and a regression test. Lint, format, typecheck, 82 tests, 29 integration cases and Git whitespace checks passed.

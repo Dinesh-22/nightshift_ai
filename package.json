@@ -13,6 +13,7 @@
     "apps/*"
   ],
   "scripts": {
+    "start": "npm run build && node apps/cli/dist/index.js init --demo && node apps/server/dist/index.js",
     "lint": "eslint .",
     "format:check": "prettier --check package.json 'tsconfig*.json' eslint.config.mjs vitest.config.ts 'packages/**/*.{ts,mjs,json}' '.github/workflows/*.yml' 'apps/**/*.{ts,tsx,mjs,json,css,html}'",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspace @nightshift/web",
