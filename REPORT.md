@@ -82,3 +82,25 @@ All root gates passed with 75 tests, 24 integration cases and three separate-pro
 Added Fastify routes and OpenAPI, memory-held bearer authorization, exact Host/Origin validation, bounded JSON/SSE and idempotent mutations backed by SQLite. Projects and route grants stay controlled by the CLI. The browser can submit already-enrolled synthetic tasks, inspect reports and narrow offline policy. The service listener is fixed to 127.0.0.1.
 
 Passed lint, format, typecheck, 79 tests, 28 integration cases, build, Git whitespace checks and three process smoke cases. API tests exercise missing/expired auth, hostile origins, invalid Host, forwarded headers, malformed input, replay, stale revisions and event replay. Browser route enrollment of real repositories and live model grants are unavailable. Next is [M9](plans/M9.md).
+
+## M9 dashboard checkpoint
+
+Status: partial. Preserved the existing uncommitted dashboard and fixed terminal event-stream metadata for reconnecting clients. Removed an unused dashboard import. Added server integration assertions for terminal and caught-up streams.
+
+`npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` (79 passed), `npm run test:integration` (28 passed), `npm run build` and `git diff --check` exited 0. `npm run test:e2e` exited 1 because the script does not exist. Browser, accessibility and responsive workflows remain unverified. The initial test run failed on temporary-directory ownership under the prior sandbox, then passed in the current environment. The web build warns about a bundle over 500 kB. Developer-session usage is unknown. No live provider calls were made. Next: implement and run the M9 browser suite and review the existing uncommitted dependency changes.
+
+## M9–M12 offline implementation and evaluation
+
+The clean source rehearsal verified the offline CLI, dashboard and report flow. Added browser coverage and persisted failed check evidence, unified Markdown rendering, expanded persisted report details, and recorded a reproducible queue baseline. The project purpose and design rationale are in [PROJECT_RATIONALE.md](docs/PROJECT_RATIONALE.md). The pre-existing uncommitted dashboard and lockfile were included in the rehearsal.
+
+| Gate | Outcome |
+| --- | --- |
+| `npm ci --offline --ignore-scripts --no-audit --no-fund` | Exit 0 in an isolated source copy. Cache-only install on Node 22.17.1 and npm 10.9.2 |
+| `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build` | All exited 0 in the clean copy |
+| `npm test`, `npm run test:integration`, `npm run test:storage-process` | Exited 0 with 81, 28 and 3 passing, respectively |
+| `NIGHTSHIFT_BROWSER=/usr/bin/google-chrome npm run test:e2e` | Exit 0. Real loopback service and disposable SQLite, including CLI/browser Markdown byte equality, reconnect, failure, keyboard cancellation and focus, both themes, Settings axe and narrow reflow, policy narrowing and lock cleanup |
+| `npm run test:coverage -- --coverage.include='packages/core/src/*.ts'` | Exit 0. 92.37% branch coverage |
+| `npm run benchmark` | Exit 0. 1,000 synthetic runs. Submit p95 3.75 ms, queued cancel p95 3.06 ms, journal replay p95 0.22 ms, peak RSS 146,708 KiB |
+| `git diff --check` | Exit 0. Registry URL and integrity inspection passed for 320 lockfile entries. Targeted credential patterns returned no matching file names in the selected source and docs |
+
+Manual zoom and screen-reader acceptance, artifact revalidation and retention, full-disk fault injection, registry audit, dedicated history secret scan, and authorized external delivery remain open. The synthetic fault tests invoked no live model or paid provider. Development-session usage is unknown. [Handover](handover.md) · [Threat cases and residual checks](docs/security/RELEASE_EVIDENCE.md)

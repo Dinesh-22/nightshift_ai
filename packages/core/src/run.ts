@@ -107,6 +107,7 @@ type RunEvent =
       type: "failed";
       fence: number;
       reason: "CHECK_FAILED" | "EXECUTION_FAILED";
+      checks?: readonly CheckEvidence[];
       retry: boolean;
       previousWorkResolved: boolean;
     }
@@ -345,6 +346,21 @@ export function applyTransition(run: Run, event: Transition): RunResult {
       if (!event.previousWorkResolved) return blocked();
       const stopped = stopOutcome(run, now);
       if (stopped) return finishStopped(stopped);
+      if (
+        event.checks &&
+        (event.reason !== "CHECK_FAILED" ||
+          run.state !== "verifying" ||
+          !run.attempt?.candidateDigest ||
+          !event.checks.some((check) => check.outcome === "failed") ||
+          new Set(event.checks.map((check) => check.checkId)).size !==
+            event.checks.length ||
+          event.checks.some(
+            (check) =>
+              !run.requiredChecks.includes(check.checkId) ||
+              check.candidateDigest !== run.attempt?.candidateDigest,
+          ))
+      )
+        return reject("VERIFICATION_REQUIRED");
       if (event.retry && run.attemptCount < run.policy.maxAttempts) {
         return update({
           state: run.pauseRequested ? "paused" : "queued",

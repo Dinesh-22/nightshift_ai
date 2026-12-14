@@ -1,6 +1,6 @@
 # Continue NightShift AI
 
-Read [PROGRESS.md](PROGRESS.md), [AGENTS.md](AGENTS.md), the [project skill](.agents/skills/nightshift-engineering/SKILL.md) and the next [milestone](plans/M1.md). Read the contracts linked from that plan. The [roadmap](plans/README.md) maps the master prompt and the [BUILD CLI gate](BUILD.md) to the accepted sequence.
+Read [the handover](handover.md), [PROGRESS.md](PROGRESS.md), [AGENTS.md](AGENTS.md), the [project skill](.agents/skills/nightshift-engineering/SKILL.md) and the active milestone linked from progress. Read the contracts linked from that plan. The [roadmap](plans/README.md) maps the master prompt and the [BUILD CLI gate](BUILD.md) to the accepted sequence.
 
 For the next authorized implementation session, select GPT-6.2 Sol if supported by the installed client and account. Check the exact model and options in the client before making a call. Use one bounded session. No nested models or parallel agents.
 

@@ -45,6 +45,7 @@ export async function workOwnedFixture(
   store: FixtureStore,
   waitingFor: string,
   outerSignal: AbortSignal,
+  verify = verifyFixture,
 ): Promise<Result<Run>> {
   const requestId = randomUUID();
   const ownerId = randomUUID();
@@ -150,21 +151,29 @@ export async function workOwnedFixture(
       nowMs: Date.now(),
     });
     if (!verifying.ok) throw new FixtureError("STOPPED");
-    const passed = await verifyFixture(candidate, controller.signal);
-    if (!passed) throw new FixtureError("FIXTURE_FAILED");
+    const passed = await verify(candidate, controller.signal);
     const current = store.status(run.id);
     if (!current) throw new FixtureError("OWNERSHIP_UNCERTAIN");
     const result = store.finishStep(lease, {
-      type: "verified",
+      ...(passed
+        ? {
+            type: "verified" as const,
+            acceptanceMet: true,
+            usageResolved: true,
+          }
+        : {
+            type: "failed" as const,
+            reason: "CHECK_FAILED" as const,
+            retry: false,
+            previousWorkResolved: true,
+          }),
       fence,
       expectedVersion: current.version,
       nowMs: Date.now(),
-      acceptanceMet: true,
-      usageResolved: true,
       checks: current.requiredChecks.map((checkId) => ({
         checkId,
         candidateDigest: candidate.candidateDigest,
-        outcome: "passed",
+        outcome: passed ? "passed" : "failed",
       })),
     });
     if (!result.ok) throw new FixtureError("STOPPED");

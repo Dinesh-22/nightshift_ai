@@ -7,3 +7,4 @@ export {
   verifyFixture,
 } from "./fixture-git.js";
 export { workOwnedFixture, type FixtureStore } from "./fixture-worker.js";
+export { renderReportMarkdown } from "./report-markdown.js";

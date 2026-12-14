@@ -121,6 +121,27 @@ describe("run lifecycle", () => {
     });
   });
 
+  it("accepts failed check evidence only for an approved check on the frozen candidate", () => {
+    const run = verifying();
+    const check = { ...passed.checks[0], outcome: "failed" } as const;
+    const failure = { ...failed, retry: false };
+    for (const invalid of [
+      [],
+      [check, check],
+      [{ ...check, checkId: "unapproved" }],
+      [{ ...check, candidateDigest: "other" }],
+    ]) {
+      expect(event(run, { ...failure, checks: invalid })).toEqual({
+        ok: false,
+        code: "VERIFICATION_REQUIRED",
+      });
+    }
+    expect(success(event(run, { ...failure, checks: [check] }))).toMatchObject({
+      state: "failed",
+      reason: "CHECK_FAILED",
+    });
+  });
+
   it.each([
     [149, 150, "canceled"],
     [150, 150, "timed_out"],

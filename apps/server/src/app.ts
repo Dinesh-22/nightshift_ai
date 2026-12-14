@@ -3,7 +3,7 @@ import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import swagger from "@fastify/swagger";
 import staticFiles from "@fastify/static";
 import { resourceId, taskV1 } from "@nightshift/contracts";
-import { workOwnedFixture } from "@nightshift/runtime";
+import { renderReportMarkdown, workOwnedFixture } from "@nightshift/runtime";
 import type { SqliteStore, StorageResult } from "@nightshift/storage";
 import { z } from "zod";
 import { apiError, origin, protect, type Session } from "./security.js";
@@ -510,13 +510,7 @@ export async function buildServer(options: Options) {
       if (field === "report" && req.headers.accept?.includes("text/markdown")) {
         return rep
           .type("text/markdown; charset=utf-8")
-          .send(
-            `# Synthetic run\n\n- State: ${report.snapshot.state}\n- Attempts: ${report.snapshot.attemptCount}\n- Unknown usage: ${report.usage.unknown}\n\n## Checks\n\n` +
-              report.checks
-                .map((check) => `- ${check.check_id} · ${check.outcome}`)
-                .join("\n") +
-              "\n",
-          );
+          .send(renderReportMarkdown(report));
       }
       return send(rep, field === "report" ? report : report[field]);
     });

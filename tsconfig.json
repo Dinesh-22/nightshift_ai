@@ -11,5 +11,5 @@
     }
   },
   "include": ["packages/**/*.ts", "apps/**/*.ts"],
-  "exclude": ["**/dist/**", "**/node_modules/**"]
+  "exclude": ["**/dist/**", "**/node_modules/**", "apps/web/**"]
 }

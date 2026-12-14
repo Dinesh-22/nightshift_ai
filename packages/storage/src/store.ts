@@ -460,7 +460,7 @@ export class SqliteStore {
   artifacts(id: string) {
     const rows: unknown[] = this.#db
       .prepare(
-        "SELECT a.ordinal,t.relative_key,t.digest,t.size FROM artifacts t JOIN attempts a ON a.id=t.attempt_id WHERE a.run_id=? ORDER BY a.ordinal,t.id",
+        "SELECT a.ordinal,t.relative_key,t.digest,t.size,t.expires_at FROM artifacts t JOIN attempts a ON a.id=t.attempt_id WHERE a.run_id=? ORDER BY a.ordinal,t.id",
       )
       .all(id);
     const artifact = z.object({
@@ -468,6 +468,7 @@ export class SqliteStore {
       relative_key: z.string(),
       digest: z.string(),
       size: z.number().int(),
+      expires_at: z.number().int().nullable(),
     });
     return rows.map((row) => decode(artifact, row));
   }
@@ -495,6 +496,18 @@ export class SqliteStore {
         const snapshot = { ...row.run, lastSeq: row.seq };
         const artifacts = this.artifacts(id);
         const checks = this.checks(id);
+        const ledger = this.budget(id);
+        const attempts = this.#db
+          .prepare(
+            "SELECT ordinal,phase FROM attempts WHERE run_id=? ORDER BY ordinal",
+          )
+          .all(id)
+          .map((attempt) =>
+            decode(
+              z.object({ ordinal: z.number().int(), phase: z.string() }),
+              attempt,
+            ),
+          );
         const changes = artifacts
           .filter((item) => item.relative_key !== "base-commit")
           .map((item) => ({
@@ -512,7 +525,23 @@ export class SqliteStore {
           commits: artifacts
             .filter((item) => item.relative_key === "base-commit")
             .map((item) => item.digest),
-          usage: totals(this.budget(id)),
+          attempts,
+          totals: { [snapshot.state]: 1 },
+          securityFindings: [],
+          usage: {
+            ...totals(ledger),
+            mode: ledger.policy.mode.kind,
+            freeze: ledger.freeze,
+            records: ledger.entries.map(
+              ({ requestId, route, dispatched, ceilingMicroUsd, receipt }) => ({
+                requestId,
+                route,
+                dispatched,
+                ceilingMicroUsd,
+                receipt,
+              }),
+            ),
+          },
           limitations: ["Synthetic fixture only"],
           nextActions: ["Review fixture evidence locally"],
         };
@@ -798,8 +827,13 @@ export class SqliteStore {
           .prepare("UPDATE requests SET phase='skipped' WHERE id=?")
           .run(attempt.id);
       }
-      if (event.type === "verified" && next.state === "succeeded") {
-        for (const check of event.checks) {
+      const evidence =
+        (event.type === "verified" && next.state === "succeeded") ||
+        (event.type === "failed" && next.reason === "CHECK_FAILED")
+          ? event.checks
+          : undefined;
+      if (evidence) {
+        for (const check of evidence) {
           this.#db
             .prepare("INSERT INTO checks VALUES (?,?,?,?)")
             .run(

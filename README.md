@@ -20,7 +20,14 @@ node apps/cli/dist/index.js run <printed-task-file>
 node apps/cli/dist/index.js report <printed-run-id>
 ```
 
+## Run the local dashboard
+
+After building, run `node apps/cli/dist/index.js init --demo` and then `npm run start --workspace @nightshift/server`. Open `http://127.0.0.1:4317` and paste the token from the private session file printed by the service. Queue a new synthetic task from **Task queue**. For disposable state, pass `--state <absolute-private-directory>` to the CLI and set `NIGHTSHIFT_STATE_DIR` to the same path for the server.
+
+Run `NIGHTSHIFT_BROWSER=/path/to/chromium npm run test:e2e` after building to verify the browser workflow with an installed Chromium-based browser. Omit the override to use Playwright's installed Chromium. The test starts its own service on port 4317. After a build, `npm run test:storage-process` checks worker ownership across processes and `npm run benchmark` measures the local queue and journal.
+
 - [Start here](START_HERE.md) for the handoff and preflight.
+- [Project purpose and design rationale](docs/PROJECT_RATIONALE.md)
 - [Milestone sequence and acceptance map](plans/README.md)
 - [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/ENGINEERING_DECISIONS.md)
 - [Product and dashboard design](docs/design/PRODUCT_DESIGN.md)

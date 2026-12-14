@@ -52,6 +52,7 @@ export function makeStreams(
         "content-type": "text/event-stream",
         "cache-control": "no-store",
         "x-accel-buffering": "no",
+        "x-nightshift-terminal": String(run.snapshot.finishedAtMs !== null),
       });
       response.write(": connected\n\n");
       const heartbeat = setInterval(() => {

@@ -15,7 +15,12 @@ import type { RunState } from "@nightshift/core";
 import { fixtureAdapter } from "@nightshift/providers";
 import type { SqliteStore } from "@nightshift/storage";
 import { demoPolicy, offlineBudget, openState } from "./state.js";
-import { InMemoryQueue, workOnce, workOwnedFixture } from "@nightshift/runtime";
+import {
+  InMemoryQueue,
+  renderReportMarkdown,
+  workOnce,
+  workOwnedFixture,
+} from "@nightshift/runtime";
 
 interface Output {
   writeOut(text: string): void;
@@ -200,8 +205,13 @@ export async function runCli(
     .description("Inspect local capabilities")
     .action(() =>
       print(
-        { node: process.version, simulation: true, durableState: true },
-        `Node ${process.version}. Offline simulation available. Durable local state available.`,
+        {
+          node: process.version,
+          simulation: true,
+          durableState: true,
+          blockedCapabilities: ["real-repository-execution", "live-providers"],
+        },
+        `Node ${process.version}. Offline synthetic execution is supported. Real repositories and live providers require capability preflight. Run init --demo to prepare and check local state.`,
       ),
     );
   program
@@ -407,27 +417,8 @@ export async function runCli(
         error(2, "NOT_FOUND", "Run not found.");
         return;
       }
-      const lines = [
-        "# NightShift synthetic run",
-        "",
-        `- State: ${report.snapshot.state}`,
-        `- Run: ${report.snapshot.id}`,
-        `- Attempts: ${report.snapshot.attemptCount}`,
-        `- Unknown usage: ${report.usage.unknown}`,
-        "",
-        "## Verification",
-        "",
-        ...report.checks.map(
-          (check) => `- ${check.check_id} · ${check.outcome}`,
-        ),
-        "",
-        "## Changed files",
-        "",
-        ...report.changes.map(
-          (change) => `- ${change.path} · ${change.digest}`,
-        ),
-      ];
-      print(report, lines.join("\n"));
+      if (program.opts<{ json?: boolean }>().json) print(report, "");
+      else output.writeOut(renderReportMarkdown(report));
     }),
   );
   const project = program

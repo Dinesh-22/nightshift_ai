@@ -213,9 +213,17 @@ it("replays a mutation and delivers a terminal SSE suffix from SQLite", async ()
     headers: { ...read, "last-event-id": "1" },
   });
   expect(stream.headers["content-type"]).toBe("text/event-stream");
+  expect(stream.headers["x-nightshift-terminal"]).toBe("true");
   expect(stream.body).toContain("id: 2");
   expect(stream.body).not.toContain("id: 1");
   expect(stream.body).toContain('"state":"canceled"');
+  const caughtUp = await app.inject({
+    method: "GET",
+    url: url + "/events",
+    headers: { ...read, "last-event-id": "2" },
+  });
+  expect(caughtUp.headers["x-nightshift-terminal"]).toBe("true");
+  expect(caughtUp.body).not.toContain("data:");
   const openapi = await app.inject({
     method: "GET",
     url: "/api/v1/openapi.json",
