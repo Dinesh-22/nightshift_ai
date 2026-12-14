@@ -44,6 +44,7 @@ interface Options {
   readonly now?: () => number;
   readonly execute?: boolean;
   readonly webRoot?: string;
+  readonly browserOrigin?: string;
 }
 
 export async function buildServer(options: Options) {
@@ -66,7 +67,7 @@ export async function buildServer(options: Options) {
     http: { maxHeaderSize: 8192 },
   });
   app.server.headersTimeout = 10_000;
-  protect(app, session, now);
+  protect(app, session, now, options.browserOrigin);
   const streams = makeStreams(store, session, now);
   const controller = new AbortController();
   let worker: Promise<void> | undefined;
@@ -101,7 +102,7 @@ export async function buildServer(options: Options) {
     openapi: {
       openapi: "3.1.0",
       info: { title: "NightShift Local API", version: "1.0.0" },
-      servers: [{ url: origin }],
+      servers: [{ url: options.browserOrigin ?? origin }],
       components: {
         securitySchemes: { session: { type: "http", scheme: "bearer" } },
       },

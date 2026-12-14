@@ -7,7 +7,8 @@ import {
 } from "@nightshift/contracts";
 
 export const origin = "http://127.0.0.1:4317";
-const authority = "127.0.0.1:4317";
+export const devOrigin = "http://127.0.0.1:5173";
+const devLocalhostOrigin = "http://localhost:5173";
 
 export interface Session {
   readonly token: string;
@@ -41,7 +42,12 @@ export function protect(
   app: FastifyInstance,
   session: Session,
   now: () => number,
+  browserOrigin = origin,
 ) {
+  const localOrigins = new Map([[new URL(browserOrigin).host, browserOrigin]]);
+  if (browserOrigin === devOrigin) {
+    localOrigins.set(new URL(devLocalhostOrigin).host, devLocalhostOrigin);
+  }
   const budgets = new Map<string, { window: number; count: number }>();
   function limit(name: string, maximum: number): boolean {
     const minute = Math.floor(now() / 60_000);
@@ -60,12 +66,15 @@ export function protect(
         "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'",
     });
     const headers = request.headers;
+    const requestOrigin = headers.host
+      ? localOrigins.get(headers.host)
+      : undefined;
     if (
-      headers.host !== authority ||
+      requestOrigin === undefined ||
       Object.keys(headers).some(
         (key) => key === "forwarded" || key.startsWith("x-forwarded-"),
       ) ||
-      (headers.origin !== undefined && headers.origin !== origin) ||
+      (headers.origin !== undefined && headers.origin !== requestOrigin) ||
       headers["sec-fetch-site"] === "cross-site"
     ) {
       return apiError(
@@ -113,7 +122,7 @@ export function protect(
         "RATE_LIMITED",
         "Request limit reached.",
       );
-    if (!safe && headers.origin !== origin)
+    if (!safe && headers.origin !== requestOrigin)
       return apiError(
         request,
         reply,

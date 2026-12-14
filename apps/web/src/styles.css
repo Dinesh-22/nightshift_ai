@@ -2,76 +2,76 @@
 
 :root {
   color-scheme: light;
-  --canvas: #f6f8fa;
+  --canvas: #fff;
   --surface: #fff;
   --rail: #fff;
-  --hover: #eff3f8;
-  --text: #17212d;
-  --secondary: #475569;
-  --line: #dce3eb;
-  --boundary: #64748b;
-  --action: #164bc5;
+  --hover: #f4f4f4;
+  --text: #171717;
+  --secondary: #525252;
+  --line: #e5e5e5;
+  --boundary: #737373;
+  --action: #212121;
   --on-action: #fff;
-  --action-fill: #e6efff;
+  --action-fill: #ededed;
   --verified: #11643b;
   --verified-fill: #e6f5ed;
   --caution: #884500;
   --caution-fill: #fff1dc;
   --danger: #ae2035;
   --danger-fill: #fae9ed;
-  --hero: #e9f1ff;
-  --hero-line: #c4d7f5;
-  --hero-grid: #c7d9f3;
-  --shadow: 0 1px 3px #18263c0e;
+  --hero: #f7f7f7;
+  --hero-line: #dfdfdf;
+  --hero-grid: #e2e2e2;
+  --shadow: 0 1px 3px #0000000d;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --canvas: #101419;
-    --surface: #181e26;
-    --rail: #131920;
-    --hover: #202a36;
-    --text: #f1f5f9;
-    --secondary: #b6c2d1;
-    --line: #2b3542;
-    --boundary: #8493a8;
-    --action: #92b9ff;
-    --on-action: #101419;
-    --action-fill: #1e3453;
+    --canvas: #080808;
+    --surface: #101010;
+    --rail: #0a0a0a;
+    --hover: #191919;
+    --text: #f4f4f4;
+    --secondary: #bdbdbd;
+    --line: #292929;
+    --boundary: #8a8a8a;
+    --action: #f0f0f0;
+    --on-action: #080808;
+    --action-fill: #232323;
     --verified: #6de4aa;
-    --verified-fill: #17392e;
+    --verified-fill: #102018;
     --caution: #ffbf69;
-    --caution-fill: #3b2d20;
+    --caution-fill: #20180f;
     --danger: #ffa1ac;
-    --danger-fill: #3f2630;
-    --hero: #17263c;
-    --hero-line: #2e4669;
-    --hero-grid: #283e5e;
+    --danger-fill: #201116;
+    --hero: #0e0e0e;
+    --hero-line: #191919;
+    --hero-grid: #212121;
     --shadow: 0 1px 3px #0004;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #101419;
-  --surface: #181e26;
-  --rail: #131920;
-  --hover: #202a36;
-  --text: #f1f5f9;
-  --secondary: #b6c2d1;
-  --line: #2b3542;
-  --boundary: #8493a8;
-  --action: #92b9ff;
-  --on-action: #101419;
-  --action-fill: #1e3453;
+  --canvas: #080808;
+  --surface: #101010;
+  --rail: #0a0a0a;
+  --hover: #191919;
+  --text: #f4f4f4;
+  --secondary: #bdbdbd;
+  --line: #292929;
+  --boundary: #8a8a8a;
+  --action: #f0f0f0;
+  --on-action: #080808;
+  --action-fill: #232323;
   --verified: #6de4aa;
-  --verified-fill: #17392e;
+  --verified-fill: #102018;
   --caution: #ffbf69;
-  --caution-fill: #3b2d20;
+  --caution-fill: #20180f;
   --danger: #ffa1ac;
-  --danger-fill: #3f2630;
-  --hero: #17263c;
-  --hero-line: #2e4669;
-  --hero-grid: #283e5e;
+  --danger-fill: #201116;
+  --hero: #0e0e0e;
+  --hero-line: #191919;
+  --hero-grid: #212121;
   --shadow: 0 1px 3px #0004;
 }
 @theme inline {
@@ -90,6 +90,9 @@ body {
   background: var(--canvas);
   color: var(--text);
   font-family:
+    Inter,
+    Arial,
+    ui-sans-serif,
     system-ui,
     -apple-system,
     BlinkMacSystemFont,

@@ -112,3 +112,13 @@ Added root `npm start` for the frontend and backend. Verified that it builds fro
 ## Startup permissions diagnostic
 
 Reproduced the post-build failure as `STATE_DIRECTORY_UNSAFE` under a group-writable XDG state parent. Added an actionable CLI diagnostic, a documented private-path override, and a regression test. Lint, format, typecheck, 82 tests, 29 integration cases and Git whitespace checks passed.
+
+## Live development and dark palette
+
+Restored the previous unlock layout and applied the darker neutral palette. Verified `npm run dev` in a separate offline checkout. CSS and React edits appeared in the same unlocked Chromium page. A backend source edit rebuilt and restarted the API while preserving the development token. The API still rejects mismatched Host and Origin. Lint, format, typecheck, web build, 83 tests, 30 integration tests, and whitespace checks passed.
+
+The development origin guard now accepts matching requests from either `localhost:5173` or `127.0.0.1:5173`. Reproduced the original HTTP 403 with the localhost host header, then verified both addresses reach token authentication in the live Chromium browser. Integration tests passed for valid writes through both addresses and rejection of crossed origins.
+
+## Development startup build reuse
+
+The development launcher now verifies backend source and output fingerprints before running TypeScript compilation. An isolated smoke test on alternate ports passed for cold build, warm reuse, and backend-change invalidation. Lint, formatting, and Git whitespace checks passed.

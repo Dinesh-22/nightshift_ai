@@ -19,6 +19,18 @@ The CLI and server use the same SQLite state directory. To use a different priva
 
 If the default state location fails the permissions check, start with `NIGHTSHIFT_STATE_DIR="$HOME/.nightshift" npm start`. NightShift creates the private directory on first use.
 
+## Develop with live updates
+
+```sh
+NIGHTSHIFT_STATE_DIR="$HOME/.nightshift" npm run dev
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) and unlock it with the session file printed by the development command. Vite applies frontend changes as you save. Server and shared package edits rebuild the API and restart it after a successful build, keeping the same development token. Save a fix to retry a failed build. Restarting the API can interrupt a running task, so let any active task finish before editing backend code.
+
+Development startup compiles the backend on the first run and when its inputs or compiled files have changed. Subsequent launches reuse a verified build.
+
+Use `npm start` on port 4317 for the built application. Manually reloading the browser clears its in-memory unlock state in either mode.
+
 ## Stack and architecture
 
 TypeScript and npm workspaces organize the project. The frontend uses React, Vite, Tailwind CSS, Radix UI, TanStack Query, and React Router. The backend uses Node.js, Fastify, Zod, and SQLite through better-sqlite3. Commander powers the CLI. Vitest and Playwright verify the runtime and browser workflows.

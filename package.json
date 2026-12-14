@@ -23,7 +23,8 @@
     "test:integration": "vitest run integration.test.ts",
     "test:storage-process": "node --test packages/storage/test/process-smoke.mjs",
     "test:e2e": "node --test apps/web/test/dashboard.e2e.mjs",
-    "benchmark": "node packages/storage/test/benchmark.mjs"
+    "benchmark": "node packages/storage/test/benchmark.mjs",
+    "dev": "node apps/web/dev.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

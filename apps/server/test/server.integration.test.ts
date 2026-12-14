@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { SqliteStore } from "@nightshift/storage";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { buildServer } from "../src/app.js";
-import { origin } from "../src/security.js";
+import { devOrigin, origin } from "../src/security.js";
 
 const host = "127.0.0.1:4317";
 const token = "only-a-synthetic-test-token";
@@ -85,6 +85,65 @@ it("rejects foreign origins, unexpected Host, proxy headers and expired or missi
     (await app.inject({ method: "GET", url: "/api/v1/health", headers: read }))
       .statusCode,
   ).toBe(401);
+});
+
+it("accepts the development browser origin only when selected for the service", async () => {
+  const devHeaders = {
+    ...write,
+    origin: devOrigin,
+    host: new URL(devOrigin).host,
+  };
+  const localhostHeaders = {
+    ...devHeaders,
+    host: "localhost:5173",
+    origin: "http://localhost:5173",
+  };
+  const request = {
+    method: "POST",
+    url: "/api/v1/tasks",
+    payload: fixture,
+  } as const;
+  expect(
+    (await app.inject({ ...request, headers: devHeaders })).statusCode,
+  ).toBe(403);
+  expect(
+    (await app.inject({ ...request, headers: localhostHeaders })).statusCode,
+  ).toBe(403);
+
+  const devApp = await buildServer({
+    store,
+    session: { token, expiresAt: now + 60_000 },
+    now: () => now,
+    browserOrigin: devOrigin,
+  });
+  try {
+    expect(
+      (await devApp.inject({ ...request, headers: { ...devHeaders, origin } }))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await devApp.inject({ ...request, headers: devHeaders })).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await devApp.inject({
+          ...request,
+          headers: { ...localhostHeaders, origin: devOrigin },
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await devApp.inject({
+          ...request,
+          headers: { ...localhostHeaders, "idempotency-key": randomUUID() },
+          payload: { ...fixture, id: "localhost-task" },
+        })
+      ).statusCode,
+    ).toBe(201);
+  } finally {
+    await devApp.close();
+  }
 });
 
 it("parses untrusted JSON strictly and requires a same-origin idempotent write", async () => {
