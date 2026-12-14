@@ -25,6 +25,8 @@ NightShift AI is a local-first, budget-aware software engineering orchestrator. 
 
 Keep commit messages, pull request descriptions, and Git trailers focused on the work. Omit AI assistant names, model names, and automated co-author or attribution trailers unless the operator requests attribution. Use the repository's configured Git author and committer identity.
 
+Name branches for their project, task, or milestone. Omit AI assistant, model, and tool identifiers from branch names.
+
 1. Inspect `git status --short`, the relevant package manifests and nearby code/tests. Preserve unrelated edits.
 2. Identify the smallest testable change, its risks and the verification command. Reproduce a bug before fixing it when practical.
 3. Implement a focused vertical slice. Prefer existing utilities; avoid unrelated formatting, broad refactors and speculative features.

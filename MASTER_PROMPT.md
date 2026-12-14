@@ -795,7 +795,7 @@ verified origin remote.
 
 Use the dedicated development branch:
 
-codex/nightshift-mvp
+nightshift-mvp
 
 Never push directly to main or master.
 
@@ -828,7 +828,7 @@ Before each commit:
 
 Push the current authorized branch using:
 
-git push -u origin codex/nightshift-mvp
+git push -u origin nightshift-mvp
 
 Subsequent pushes may use:
 

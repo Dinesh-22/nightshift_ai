@@ -4,7 +4,7 @@ Read [the handover](handover.md), [PROGRESS.md](PROGRESS.md), [AGENTS.md](AGENTS
 
 For the next authorized implementation session, select GPT-6.2 Sol if supported by the installed client and account. Check the exact model and options in the client before making a call. Use one bounded session. No nested models or parallel agents.
 
-> Continue NightShift AI on codex/nightshift-mvp from PROGRESS.md. Use nightshift-engineering and the linked active plan. Start with the first unchecked step. Follow repository trust and usage limits. Record command results and any blocker before checkpointing. Continue only within the implementation scope authorized for this session.
+> Continue NightShift AI on nightshift-mvp from PROGRESS.md. Use nightshift-engineering and the linked active plan. Start with the first unchecked step. Follow repository trust and usage limits. Record command results and any blocker before checkpointing. Continue only within the implementation scope authorized for this session.
 
 ## Preflight
 
